@@ -1,8 +1,8 @@
 {
-  "name": "workers-app-factory",
+  "name": "hitokoto-meishi",
   "version": "0.1.0",
   "private": true,
-  "description": "スマホから、アイデアを公開アプリにする。Claude が実装・Codex がレビュー・Cloudflare Workers が自動デプロイする静的アプリのテンプレート",
+  "description": "hitokoto-meishi（workers-app-factory から作成）",
   "license": "MIT",
   "type": "module",
   "scripts": {

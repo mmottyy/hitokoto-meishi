@@ -2,7 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   // Worker の名前。公開 URL（https://<name>.<サブドメイン>.workers.dev）にもなります。
   // テンプレートから作ったリポジトリでは、最初の push で自動的にリポジトリ名へ置き換わります。
-  "name": "workers-app-factory",
+  "name": "hitokoto-meishi",
   "compatibility_date": "2026-12-17",
   // 公開 URL（<name>.<サブドメイン>.workers.dev）と、PR ごとのプレビュー URL を有効にします。
   // 書いておかないと、Cloudflare 側の既定で無効のままになることがあります。
