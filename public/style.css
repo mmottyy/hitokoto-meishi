@@ -64,27 +64,35 @@ a {
   color: var(--accent);
 }
 
-.card {
+.panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.25rem;
   margin-top: 1.5rem;
-  text-align: center;
 }
 
-.count {
+.panel h2 {
+  margin-bottom: 0.75rem;
+}
+
+.card-image {
   display: block;
-  font-size: 3.5rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  margin: 0.75rem 0;
+  width: 100%;
+  max-width: 24rem;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  -webkit-touch-callout: default;
 }
 
 .buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   justify-content: center;
+  margin-top: 1rem;
 }
 
 button {
@@ -93,27 +101,61 @@ button {
 }
 
 .buttons button {
-  min-width: 5.5rem;
   min-height: 3.25rem;
-  font-size: 1.5rem;
-  border: none;
+  padding: 0 1.25rem;
+  font-weight: 700;
+  border: 2px solid var(--accent);
   border-radius: var(--radius);
   background: var(--accent);
   color: var(--accent-text);
 }
 
-.buttons button:active {
+.buttons button.secondary {
+  background: transparent;
+  color: var(--accent);
+}
+
+.buttons button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.buttons button:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-.text-button {
-  margin-top: 1rem;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: none;
-  background: none;
+.banner {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.banner-warn {
+  background: #fef3c7;
+  color: #78350f;
+  border: 1px solid #f59e0b;
+}
+
+.banner-error {
+  background: #fee2e2;
+  color: #7f1d1d;
+  border: 1px solid #ef4444;
+}
+
+.howto {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.howto li + li {
+  margin-top: 0.5rem;
+}
+
+.credits {
+  margin-top: 2rem;
   color: var(--muted);
-  text-decoration: underline;
+  font-size: 0.8rem;
 }
 
 :focus-visible {
