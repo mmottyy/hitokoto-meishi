@@ -11,7 +11,8 @@
     "check": "npm test && wrangler deploy --dry-run",
     "deploy": "npm test && wrangler deploy",
     "preview": "wrangler preview",
-    "init-app": "node scripts/init-app.mjs"
+    "init-app": "node scripts/init-app.mjs",
+    "qr:svg": "node scripts/build-qr-svg.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

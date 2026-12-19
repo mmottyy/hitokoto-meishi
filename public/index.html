@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow,noarchive">
     <meta name="referrer" content="no-referrer">
-    <title>ひとこと名刺</title>
-    <!-- 本番 URL（QR に入る URL）。名刺の内容と本番 URL は、このファイルだけを書き換えます。/qr.html はここを読み取ります。 -->
+    <title>船酔い | ひとこと名刺</title>
+    <!-- 本番 URL（QR に入る URL）。変えたら npm run qr:svg で下の QR を作り直す。名刺の内容と本番 URL は、このファイルだけを書き換える。 -->
     <link rel="canonical" href="https://hitokoto-meishi.rough-moon-2a09.workers.dev/">
     <link rel="icon" href="data:,">
     <style>
@@ -25,38 +25,58 @@
         min-height: 100vh;
         min-height: 100dvh;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 20px;
         padding: 24px 12px;
       }
       .card {
+        display: flex;
+        flex-direction: column;
         width: 100%;
-        max-width: 26rem;
-        padding: 28px 16px 20px;
-        background: #fffdf8;
+        max-width: 22rem;
+        aspect-ratio: 55 / 91;
+        padding: 32px 24px 24px;
+        background: #fff;
         border: 1px solid #d8d2c4;
-        border-radius: 0.75rem;
-        box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.08);
-        text-align: center;
+        border-radius: 6px;
+        box-shadow: 0 1px 3px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.08);
         overflow-wrap: anywhere;
       }
       .name {
         margin: 0;
         font-size: 2rem;
-        line-height: 1.3;
+        line-height: 1.25;
       }
       .handle {
         margin: 0.25rem 0 0;
         color: #52606d;
-        font-size: 1.05rem;
+        font-size: 1rem;
         user-select: text;
         -webkit-user-select: text;
       }
       .message {
-        margin: 1.25rem 0 1.5rem;
-        padding: 0.75rem 0;
-        border-block: 1px dashed #d8d2c4;
-        font-size: 1.15rem;
+        margin: 1.25rem 0 0;
+        font-size: 1rem;
+        line-height: 1.75;
+      }
+      .qr {
+        align-self: center;
+        width: 100%;
+        max-width: 11rem;
+        margin-top: auto;
+        padding-top: 1.25rem;
+      }
+      .qr-code {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .actions {
+        width: 100%;
+        max-width: 22rem;
+        text-align: center;
       }
       .connect {
         display: flex;
@@ -83,26 +103,39 @@
         color: #52606d;
         font-size: 0.9rem;
       }
-      .sample {
-        display: inline-block;
-        margin: 1rem 0 0;
-        padding: 0.1rem 0.6rem;
-        border: 1px solid #b42318;
-        border-radius: 999px;
-        color: #b42318;
-        font-size: 0.8rem;
+      @media (min-width: 720px) {
+        .card {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          grid-template-rows: auto auto 1fr;
+          column-gap: 2.5rem;
+          max-width: 44rem;
+          aspect-ratio: 91 / 55;
+          padding: 48px 56px;
+        }
+        .qr {
+          grid-column: 2;
+          grid-row: 1 / span 3;
+          width: 12rem;
+          margin: 0;
+          padding: 0;
+        }
+        .message {
+          align-self: start;
+        }
       }
     </style>
   </head>
   <body>
     <main class="card">
-      <h1 class="name" data-meishi="name">なまえ</h1>
+      <h1 class="name" data-meishi="name">船酔い</h1>
       <p class="handle" data-meishi="handle">@motty</p>
-      <p class="message" data-meishi="message">ここにひとことが入ります</p>
+      <p class="message" data-meishi="message">NoteでAI個人開発日記書いています。AI系の勉強会によく参加していますので、お気軽にお声がけください。</p>
+      <div class="qr" data-meishi="qr"><!-- qr-svg:start --><svg class="qr-code" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" role="img" aria-label="名刺ページのQRコード（https://hitokoto-meishi.rough-moon-2a09.workers.dev/）" shape-rendering="crispEdges"><rect width="45" height="45" fill="#fff"/><path fill="#000" d="M4 4h7v1H4zM12 4h2v1H12zM15 4h1v1H15zM18 4h3v1H18zM23 4h5v1H23zM31 4h2v1H31zM34 4h7v1H34zM4 5h1v1H4zM10 5h1v1H10zM13 5h1v1H13zM15 5h1v1H15zM17 5h2v1H17zM20 5h3v1H20zM24 5h2v1H24zM27 5h1v1H27zM29 5h2v1H29zM32 5h1v1H32zM34 5h1v1H34zM40 5h1v1H40zM4 6h1v1H4zM6 6h3v1H6zM10 6h1v1H10zM12 6h2v1H12zM15 6h2v1H15zM19 6h8v1H19zM29 6h1v1H29zM31 6h2v1H31zM34 6h1v1H34zM36 6h3v1H36zM40 6h1v1H40zM4 7h1v1H4zM6 7h3v1H6zM10 7h1v1H10zM13 7h1v1H13zM15 7h1v1H15zM17 7h1v1H17zM19 7h1v1H19zM21 7h1v1H21zM25 7h5v1H25zM34 7h1v1H34zM36 7h3v1H36zM40 7h1v1H40zM4 8h1v1H4zM6 8h3v1H6zM10 8h1v1H10zM18 8h1v1H18zM22 8h1v1H22zM25 8h2v1H25zM30 8h1v1H30zM34 8h1v1H34zM36 8h3v1H36zM40 8h1v1H40zM4 9h1v1H4zM10 9h1v1H10zM12 9h1v1H12zM15 9h1v1H15zM17 9h1v1H17zM19 9h1v1H19zM21 9h2v1H21zM24 9h1v1H24zM29 9h2v1H29zM34 9h1v1H34zM40 9h1v1H40zM4 10h7v1H4zM12 10h1v1H12zM14 10h1v1H14zM16 10h1v1H16zM18 10h1v1H18zM20 10h1v1H20zM22 10h1v1H22zM24 10h1v1H24zM26 10h1v1H26zM28 10h1v1H28zM30 10h1v1H30zM32 10h1v1H32zM34 10h7v1H34zM13 11h1v1H13zM15 11h1v1H15zM18 11h1v1H18zM21 11h1v1H21zM23 11h2v1H23zM26 11h4v1H26zM32 11h1v1H32zM4 12h1v1H4zM6 12h1v1H6zM10 12h2v1H10zM15 12h2v1H15zM18 12h2v1H18zM21 12h1v1H21zM24 12h3v1H24zM29 12h1v1H29zM31 12h2v1H31zM35 12h1v1H35zM38 12h1v1H38zM40 12h1v1H40zM5 13h1v1H5zM7 13h3v1H7zM11 13h1v1H11zM13 13h2v1H13zM16 13h1v1H16zM18 13h1v1H18zM21 13h1v1H21zM24 13h3v1H24zM29 13h1v1H29zM32 13h1v1H32zM34 13h1v1H34zM37 13h1v1H37zM39 13h2v1H39zM7 14h1v1H7zM10 14h1v1H10zM12 14h1v1H12zM17 14h1v1H17zM19 14h1v1H19zM21 14h1v1H21zM24 14h1v1H24zM27 14h1v1H27zM29 14h1v1H29zM32 14h2v1H32zM35 14h1v1H35zM38 14h1v1H38zM40 14h1v1H40zM11 15h1v1H11zM13 15h2v1H13zM16 15h2v1H16zM22 15h3v1H22zM26 15h1v1H26zM30 15h3v1H30zM35 15h1v1H35zM37 15h1v1H37zM5 16h1v1H5zM7 16h5v1H7zM17 16h4v1H17zM22 16h1v1H22zM24 16h1v1H24zM27 16h2v1H27zM34 16h2v1H34zM40 16h1v1H40zM5 17h2v1H5zM13 17h1v1H13zM15 17h1v1H15zM17 17h1v1H17zM19 17h2v1H19zM22 17h6v1H22zM31 17h2v1H31zM34 17h2v1H34zM37 17h1v1H37zM40 17h1v1H40zM4 18h3v1H4zM8 18h1v1H8zM10 18h1v1H10zM14 18h6v1H14zM21 18h3v1H21zM27 18h1v1H27zM29 18h3v1H29zM37 18h2v1H37zM40 18h1v1H40zM7 19h3v1H7zM11 19h3v1H11zM16 19h1v1H16zM19 19h2v1H19zM22 19h4v1H22zM30 19h8v1H30zM39 19h2v1H39zM9 20h2v1H9zM12 20h2v1H12zM15 20h1v1H15zM19 20h4v1H19zM25 20h1v1H25zM28 20h3v1H28zM33 20h2v1H33zM39 20h1v1H39zM7 21h3v1H7zM11 21h1v1H11zM14 21h2v1H14zM20 21h1v1H20zM22 21h1v1H22zM28 21h3v1H28zM35 21h1v1H35zM39 21h2v1H39zM4 22h1v1H4zM7 22h6v1H7zM14 22h1v1H14zM20 22h1v1H20zM22 22h2v1H22zM25 22h1v1H25zM28 22h2v1H28zM31 22h1v1H31zM33 22h1v1H33zM36 22h2v1H36zM40 22h1v1H40zM4 23h2v1H4zM7 23h1v1H7zM9 23h1v1H9zM11 23h2v1H11zM14 23h2v1H14zM17 23h4v1H17zM26 23h3v1H26zM30 23h1v1H30zM33 23h1v1H33zM35 23h1v1H35zM37 23h1v1H37zM6 24h9v1H6zM17 24h1v1H17zM23 24h2v1H23zM28 24h1v1H28zM31 24h2v1H31zM34 24h2v1H34zM39 24h1v1H39zM5 25h1v1H5zM7 25h1v1H7zM9 25h1v1H9zM12 25h1v1H12zM14 25h1v1H14zM17 25h1v1H17zM19 25h3v1H19zM23 25h2v1H23zM27 25h3v1H27zM31 25h4v1H31zM40 25h1v1H40zM4 26h1v1H4zM6 26h3v1H6zM10 26h1v1H10zM15 26h3v1H15zM19 26h2v1H19zM23 26h1v1H23zM25 26h4v1H25zM31 26h1v1H31zM37 26h2v1H37zM40 26h1v1H40zM5 27h2v1H5zM11 27h1v1H11zM14 27h1v1H14zM16 27h1v1H16zM18 27h4v1H18zM24 27h1v1H24zM26 27h1v1H26zM29 27h1v1H29zM31 27h1v1H31zM34 27h4v1H34zM40 27h1v1H40zM4 28h1v1H4zM6 28h2v1H6zM10 28h2v1H10zM14 28h1v1H14zM16 28h2v1H16zM21 28h1v1H21zM24 28h3v1H24zM29 28h1v1H29zM32 28h1v1H32zM35 28h1v1H35zM39 28h2v1H39zM5 29h5v1H5zM12 29h2v1H12zM16 29h1v1H16zM18 29h1v1H18zM24 29h1v1H24zM26 29h1v1H26zM32 29h1v1H32zM35 29h1v1H35zM40 29h1v1H40zM4 30h2v1H4zM7 30h2v1H7zM10 30h1v1H10zM12 30h1v1H12zM14 30h1v1H14zM16 30h1v1H16zM19 30h1v1H19zM21 30h2v1H21zM24 30h1v1H24zM27 30h1v1H27zM29 30h1v1H29zM32 30h1v1H32zM34 30h3v1H34zM40 30h1v1H40zM9 31h1v1H9zM13 31h1v1H13zM15 31h3v1H15zM22 31h3v1H22zM26 31h1v1H26zM30 31h3v1H30zM35 31h1v1H35zM4 32h8v1H4zM17 32h1v1H17zM19 32h2v1H19zM22 32h1v1H22zM24 32h1v1H24zM27 32h2v1H27zM32 32h6v1H32zM40 32h1v1H40zM12 33h3v1H12zM16 33h4v1H16zM22 33h4v1H22zM27 33h2v1H27zM32 33h1v1H32zM36 33h1v1H36zM39 33h2v1H39zM4 34h7v1H4zM12 34h2v1H12zM16 34h1v1H16zM18 34h2v1H18zM21 34h3v1H21zM27 34h1v1H27zM29 34h2v1H29zM32 34h1v1H32zM34 34h1v1H34zM36 34h1v1H36zM40 34h1v1H40zM4 35h1v1H4zM10 35h1v1H10zM14 35h1v1H14zM17 35h1v1H17zM22 35h1v1H22zM24 35h2v1H24zM27 35h1v1H27zM30 35h3v1H30zM36 35h1v1H36zM39 35h2v1H39zM4 36h1v1H4zM6 36h3v1H6zM10 36h1v1H10zM17 36h2v1H17zM20 36h3v1H20zM25 36h1v1H25zM27 36h10v1H27zM4 37h1v1H4zM6 37h3v1H6zM10 37h1v1H10zM13 37h1v1H13zM16 37h2v1H16zM20 37h1v1H20zM22 37h1v1H22zM25 37h1v1H25zM28 37h6v1H28zM36 37h5v1H36zM4 38h1v1H4zM6 38h3v1H6zM10 38h1v1H10zM12 38h3v1H12zM17 38h1v1H17zM20 38h4v1H20zM25 38h2v1H25zM28 38h3v1H28zM33 38h1v1H33zM35 38h3v1H35zM39 38h2v1H39zM4 39h1v1H4zM10 39h1v1H10zM14 39h1v1H14zM16 39h1v1H16zM18 39h3v1H18zM27 39h2v1H27zM30 39h2v1H30zM36 39h2v1H36zM4 40h7v1H4zM12 40h2v1H12zM18 40h1v1H18zM22 40h3v1H22zM26 40h1v1H26zM31 40h2v1H31zM34 40h2v1H34zM37 40h1v1H37zM40 40h1v1H40z"/></svg><!-- qr-svg:end --></div>
+    </main>
+    <div class="actions">
       <a class="connect" data-meishi="link" href="https://x.com/motty">Xでつながる</a>
       <p class="note">Xのプロフィールが開きます</p>
-      <!-- 仮の内容のあいだだけ置く印。本物の値に差し替えるときは、この行を消します（QR 画像の「見本」表示も消えます）。 -->
-      <p class="sample" data-meishi-sample>見本（仮の内容です）</p>
-    </main>
+    </div>
   </body>
 </html>

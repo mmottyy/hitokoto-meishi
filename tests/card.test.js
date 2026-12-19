@@ -1,6 +1,7 @@
 // 名刺データの検証（public/lib/card.js）のテスト
 import { describe, expect, it } from "vitest";
 import {
+  MESSAGE_MAX,
   QR_MAX_BYTES,
   RESERVED_X_PATHS,
   countCodePoints,
@@ -89,10 +90,13 @@ describe("表示名・ひとことの長さ", () => {
     expect(validateDisplayName(` ${"あ".repeat(14)} `).value).toBe("あ".repeat(14));
   });
 
-  it("ひとことは1〜22文字", () => {
+  it("ひとことは1〜80文字", () => {
+    expect(MESSAGE_MAX).toBe(80);
     expect(validateMessage("あ").ok).toBe(true);
-    expect(validateMessage("あ".repeat(22)).ok).toBe(true);
-    expect(validateMessage("あ".repeat(23)).ok).toBe(false);
+    expect(validateMessage("あ".repeat(80)).ok).toBe(true);
+    expect(validateMessage("𠮷".repeat(80)).ok).toBe(true);
+    expect(validateMessage("あ".repeat(81)).ok).toBe(false);
+    expect(validateMessage(` ${"あ".repeat(80)} `).ok).toBe(true);
     expect(validateMessage("").ok).toBe(false);
   });
 
@@ -179,7 +183,6 @@ describe("validateCard", () => {
     message: "ここにひとことが入ります",
     link: "https://x.com/motty",
     productionUrl: PROD,
-    sample: true,
   };
 
   it("正しい名刺は QR 用の値にまとまる", () => {
@@ -192,7 +195,6 @@ describe("validateCard", () => {
         handle: "@motty",
         profileUrl: "https://x.com/motty",
         productionUrl: PROD,
-        sample: true,
       },
     });
   });
@@ -209,7 +211,8 @@ describe("validateCard", () => {
     ["@ が2つ", { handle: "@@motty" }],
     ["予約パス", { handle: "@home", link: "https://x.com/home" }],
     ["表示名が長い", { name: "あ".repeat(15) }],
-    ["ひとことが長い", { message: "あ".repeat(23) }],
+    ["ひとことが長い", { message: "あ".repeat(81) }],
+    ["ひとことに改行", { message: "一行目\n二行目" }],
     ["項目がない（中に要素が入っていた）", { name: null }],
     ["本番 URL がプレビュー", { productionUrl: "https://abc-hitokoto-meishi.rough-moon-2a09.workers.dev/" }],
     ["本番 URL がない", { productionUrl: null }],

@@ -28,9 +28,8 @@ npm test       # HTML の検査とテスト
 | --- | --- |
 | 表示名（1〜14文字） | `data-meishi="name"` の要素 |
 | @ユーザー名（@ を1つ付ける） | `data-meishi="handle"` の要素 |
-| ひとこと（1〜22文字） | `data-meishi="message"` の要素 |
+| ひとこと（1〜80文字） | `data-meishi="message"` の要素 |
 | X のリンク | `data-meishi="link"` の `href`（`https://x.com/<ユーザー名>`。@ユーザー名と完全一致させる） |
-| 本番 URL（QR に入る URL） | `<link rel="canonical">` の `href`（https のルート URL、84バイトまで） |
-| 「見本」の印 | `data-meishi-sample` の行。本物の値にしたら消す |
+| 本番 URL（QR に入る URL） | `<link rel="canonical">` の `href`（https のルート URL、84バイトまで）。変えたら `npm run qr:svg` でトップページの QR を作り直す |
 
 `npm test` が、文字数・X の ID・リンクの一致・本番 URL の形式を確認します。変えたら `/qr.html` から画像を保存し直してください。

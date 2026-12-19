@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { parseHTML } from "linkedom";
 import { describe, expect, it } from "vitest";
 import { readCard, validateCard } from "../public/lib/card.js";
+import { updateIndexHtml } from "../scripts/build-qr-svg.mjs";
+import { decodeSvgQr } from "./helpers/svg-qr.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(root, path), "utf8");
@@ -26,18 +28,48 @@ describe("名刺ページ（public/index.html）", () => {
     expect(readCard(doc).productionUrl).toBe("https://hitokoto-meishi.rough-moon-2a09.workers.dev/");
   });
 
-  it("表示名・@ユーザー名・ひとこと・ボタン・補足の順に並ぶ", () => {
-    const order = [
-      '[data-meishi="name"]',
-      '[data-meishi="handle"]',
-      '[data-meishi="message"]',
-      'a[data-meishi="link"]',
-      ".note",
-    ].map((sel) => indexHtml.indexOf(doc.querySelector(sel).outerHTML));
-    expect(order.every((pos) => pos >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(doc.querySelector('a[data-meishi="link"]').textContent.trim()).toBe("Xでつながる");
-    expect(doc.querySelector(".note").textContent.trim()).toBe("Xのプロフィールが開きます");
+  it("名刺の内容は本番の値で、「見本」の表示がない", () => {
+    const card = validateCard(readCard(doc)).card;
+    expect(card.name).toBe("船酔い");
+    expect(card.username).toBe("motty");
+    expect(card.message).toBe(
+      "NoteでAI個人開発日記書いています。AI系の勉強会によく参加していますので、お気軽にお声がけください。",
+    );
+    expect(indexHtml).not.toMatch(/見本|data-meishi-sample/);
+  });
+
+  it("名刺カードの中は、表示名・@ユーザー名・ひとこと・QR の順に並ぶ", () => {
+    const card = doc.querySelector("main.card");
+    const children = [...card.children].map((el) => el.getAttribute("data-meishi"));
+    expect(children).toEqual(["name", "handle", "message", "qr"]);
+  });
+
+  it("「Xでつながる」と補足は、名刺カードの外（下）にある", () => {
+    const link = doc.querySelector('a[data-meishi="link"]');
+    const note = doc.querySelector(".note");
+    expect(doc.querySelector("main.card").contains(link)).toBe(false);
+    expect(doc.querySelector("main.card").contains(note)).toBe(false);
+    expect(indexHtml.indexOf("</main>")).toBeLessThan(indexHtml.indexOf(link.outerHTML));
+    expect(indexHtml.indexOf(link.outerHTML)).toBeLessThan(indexHtml.indexOf(note.outerHTML));
+    expect(link.textContent.trim()).toBe("Xでつながる");
+    expect(note.textContent.trim()).toBe("Xのプロフィールが開きます");
+  });
+
+  it("名刺カードは縦型 55:91、広い画面では横型 91:55", () => {
+    expect(indexHtml).toMatch(/aspect-ratio:\s*55\s*\/\s*91/);
+    expect(indexHtml).toMatch(/@media \(min-width: \d+px\)\s*\{[\s\S]*aspect-ratio:\s*91\s*\/\s*55/);
+  });
+
+  it("埋め込みの QR の SVG は、本番 URL から作り直したものと同じ（npm run qr:svg 済み）", () => {
+    expect(updateIndexHtml(indexHtml), "npm run qr:svg を実行してください").toBe(indexHtml);
+  });
+
+  it("埋め込みの QR の SVG を読み取ると、本番 URL と完全一致する", () => {
+    const svg = doc.querySelector('[data-meishi="qr"] svg').outerHTML;
+    const decoded = decodeSvgQr(indexHtml.match(/<svg class="qr-code"[\s\S]*?<\/svg>/)[0]);
+    expect(decoded.text).toBe(readCard(doc).productionUrl);
+    expect(decoded.version).toBe(5);
+    expect(svg).toMatch(/role="img"/);
   });
 
   it("15,000 バイト以内", () => {
@@ -64,7 +96,7 @@ describe("名刺ページ（public/index.html）", () => {
       expect(rel).toBe("icon");
       expect(link.getAttribute("href")).toBe("data:,"); // favicon.ico の自動取得を止める
     }
-    expect(doc.querySelectorAll("[src]").length).toBe(0);
+    expect(doc.querySelectorAll("[src], [href]:not(a):not(link), image, use").length).toBe(0);
     expect(indexHtml).not.toMatch(/url\(|@import/i);
     expect(doc.querySelectorAll("meta[http-equiv=refresh]").length).toBe(0); // 自動転送しない
   });

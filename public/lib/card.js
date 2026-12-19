@@ -2,7 +2,7 @@
 // 名刺の内容と本番 URL は public/index.html だけに書きます（qr.html はそれを読み取ります）。
 
 export const NAME_MAX = 14;
-export const MESSAGE_MAX = 22;
+export const MESSAGE_MAX = 80;
 export const WORKER_NAME = "hitokoto-meishi";
 /** QR（バージョン5・誤り訂正M・バイトモード）に入る最大バイト数 */
 export const QR_MAX_BYTES = 84;
@@ -56,7 +56,7 @@ export function validateDisplayName(raw) {
   return validateText(raw, "表示名", NAME_MAX);
 }
 
-/** ひとこと：1〜22文字 */
+/** ひとこと：1〜80文字 */
 export function validateMessage(raw) {
   return validateText(raw, "ひとこと", MESSAGE_MAX);
 }
@@ -153,7 +153,6 @@ export function readCard(doc) {
     message: text('[data-meishi="message"]'),
     link: attr('a[data-meishi="link"]', "href"),
     productionUrl: attr('link[rel="canonical"]', "href"),
-    sample: doc.querySelector("[data-meishi-sample]") !== null,
   };
 }
 
@@ -191,7 +190,6 @@ export function validateCard(raw) {
       handle: formatHandle(username),
       profileUrl: xProfileUrl(username),
       productionUrl: production.value,
-      sample: Boolean(raw.sample),
     },
   };
 }

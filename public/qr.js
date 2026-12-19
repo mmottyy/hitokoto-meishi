@@ -2,12 +2,14 @@
 import qrcode from "./vendor/qrcode-generator/qrcode.mjs";
 import { isProductionPage, readCard, validateCard } from "./lib/card.js";
 import {
+  CARD,
   IMAGE,
   QR,
   QUIET,
-  TEXT_MAX_WIDTH,
+  TEXT,
   buildQrMatrix,
   fitFontSize,
+  fitWrappedText,
   imageFileName,
   renderQrPixels,
 } from "./lib/qr-image.js";
@@ -32,18 +34,55 @@ async function loadCard() {
   return validateCard(readCard(doc));
 }
 
-function drawText(ctx, text, { y, maxSize, minSize, weight = 400, color = "#1f2933" }) {
+const fontOf = (size, weight) => `${weight} ${size}px ${FONT_FAMILY}`;
+
+/** 1行の文字を、幅に収まる大きさで描く（align: left は名刺の文字の左端、center は画像の中央） */
+function drawLine(ctx, text, { y, maxSize, minSize, weight = 400, color = "#1f2933", align = "left" }) {
   const measure = (t, size) => {
-    ctx.font = `${weight} ${size}px ${FONT_FAMILY}`;
+    ctx.font = fontOf(size, weight);
     return ctx.measureText(t).width;
   };
-  const size = fitFontSize(measure, text, TEXT_MAX_WIDTH, maxSize, minSize);
-  ctx.font = `${weight} ${size}px ${FONT_FAMILY}`;
+  const size = fitFontSize(measure, text, TEXT.width, maxSize, minSize);
+  ctx.font = fontOf(size, weight);
   ctx.fillStyle = color;
-  ctx.textAlign = "center";
+  ctx.textAlign = align;
   ctx.textBaseline = "alphabetic";
+  const x = align === "center" ? IMAGE.width / 2 : TEXT.left;
   // minSize でも収まらないときは、maxWidth の指定で横に縮めて描く
-  ctx.fillText(text, IMAGE.width / 2, y, TEXT_MAX_WIDTH);
+  ctx.fillText(text, x, y, TEXT.width);
+  return size;
+}
+
+/** 折り返しのある文章（ひとこと）を、QR の余白より上に収まるように描く */
+function drawParagraph(ctx, text, { top, bottom }) {
+  const measure = (t, size) => {
+    ctx.font = fontOf(size, 400);
+    return ctx.measureText(t).width;
+  };
+  const lineHeight = (size) => Math.round(size * 1.6);
+  let fitted = fitWrappedText(measure, text, TEXT.width, 6, 52, 30);
+  // 行数が多くて下にはみ出すときは、さらに小さくする
+  while (top + lineHeight(fitted.size) * fitted.lines.length > bottom && fitted.size > 20) {
+    const size = fitted.size - 2;
+    fitted = fitWrappedText(measure, text, TEXT.width, 99, size, size);
+  }
+  ctx.font = fontOf(fitted.size, 400);
+  ctx.fillStyle = "#1f2933";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  fitted.lines.forEach((line, i) => {
+    ctx.fillText(line, TEXT.left, top + fitted.size + lineHeight(fitted.size) * i, TEXT.width);
+  });
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
 
 function drawCard(card, { stamp }) {
@@ -53,19 +92,29 @@ function drawCard(card, { stamp }) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("この端末では画像を作成できません");
 
-  // 紙の名刺のような地と枠
-  ctx.fillStyle = "#fffdf8";
+  // トップページと同じ：背景の上に、白地・細い枠・薄い影の縦型名刺（55:91）
+  ctx.fillStyle = "#e9e6df";
   ctx.fillRect(0, 0, IMAGE.width, IMAGE.height);
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.10)";
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 12;
+  roundRect(ctx, CARD.left, CARD.top, CARD.width, CARD.height, 14);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.restore();
+  roundRect(ctx, CARD.left + 1, CARD.top + 1, CARD.width - 2, CARD.height - 2, 13);
   ctx.strokeStyle = "#d8d2c4";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(24, 24, IMAGE.width - 48, IMAGE.height - 48);
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
-  if (stamp) drawText(ctx, stamp, { y: 96, maxSize: 40, minSize: 24, weight: 700, color: "#b42318" });
-  drawText(ctx, card.name, { y: 220, maxSize: 104, minSize: 48, weight: 700 });
-  drawText(ctx, card.handle, { y: 300, maxSize: 52, minSize: 32, color: "#52606d" });
-  drawText(ctx, card.message, { y: 410, maxSize: 60, minSize: 32 });
+  if (stamp) drawLine(ctx, stamp, { y: CARD.top + 52, maxSize: 30, minSize: 20, weight: 700, color: "#b42318", align: "center" });
+  const top = CARD.top + CARD.padding + 24;
+  const nameSize = drawLine(ctx, card.name, { y: top + 96, maxSize: 112, minSize: 48, weight: 700 });
+  drawLine(ctx, card.handle, { y: top + nameSize + 76, maxSize: 48, minSize: 28, color: "#52606d" });
+  drawParagraph(ctx, card.message, { top: top + nameSize + 130, bottom: TEXT.bottom - 24 });
 
-  // QR の白地（ロゴや文字は重ねない）と QR 本体
+  // QR の白い余白（名刺の白地の中。文字や装飾は重ねない）と QR 本体
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(QUIET.left, QUIET.top, QUIET.size, QUIET.size);
   const qr = renderQrPixels(buildQrMatrix(qrcode, card.productionUrl));
@@ -73,10 +122,7 @@ function drawCard(card, { stamp }) {
   imageData.data.set(qr.data);
   ctx.putImageData(imageData, QR.left, QR.top);
 
-  drawText(ctx, "カメラで読み取ると名刺が開きます", { y: 1380, maxSize: 44, minSize: 28, weight: 700 });
-  drawText(ctx, card.productionUrl, { y: 1450, maxSize: 34, minSize: 20, color: "#52606d" });
-  if (stamp) drawText(ctx, stamp, { y: 1540, maxSize: 36, minSize: 24, weight: 700, color: "#b42318" });
-
+  if (stamp) drawLine(ctx, stamp, { y: CARD.top + CARD.height - 30, maxSize: 30, minSize: 20, weight: 700, color: "#b42318", align: "center" });
   return canvas;
 }
 
@@ -143,8 +189,7 @@ async function main() {
     banner.textContent = `プレビュー表示中：この画像はマージ前の内容を確認するためのものです。配布用の画像は本番（${card.productionUrl}qr.html）から保存してください。QR の行き先は本番 URL です。`;
     banner.hidden = false;
   }
-  const marks = [card.sample ? "見本（仮の内容）" : null, isPreview ? "プレビュー・配布用ではありません" : null];
-  const stamp = marks.filter(Boolean).join("／");
+  const stamp = isPreview ? "プレビュー・配布用ではありません" : "";
 
   try {
     const blob = await toPngBlob(drawCard(card, { stamp }));
