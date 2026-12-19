@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Worker の名前。公開 URL（https://<name>.<サブドメイン>.workers.dev）にもなります。
+  // テンプレートから作ったリポジトリでは、最初の push で自動的にリポジトリ名へ置き換わります。
+  "name": "workers-app-factory",
+  "compatibility_date": "2026-12-17",
+  // 公開 URL（<name>.<サブドメイン>.workers.dev）と、PR ごとのプレビュー URL を有効にします。
+  // 書いておかないと、Cloudflare 側の既定で無効のままになることがあります。
+  "workers_dev": true,
+  "preview_urls": true,
+  // PR ごとのプレビュー（Workers Builds が実行する `wrangler preview`）に必要です。
+  // 中身は空で構いません（assets などは上の設定がそのまま使われます）。
+  "previews": {},
+  "assets": {
+    // public/ に置いたファイルが、そのまま公開されます（ビルド不要）。
+    "directory": "./public",
+    // 見つからない URL には public/404.html を返します。
+    // 画面遷移を JavaScript で行う SPA にする場合は "single-page-application" に変えます。
+    "not_found_handling": "404-page"
+  }
+}

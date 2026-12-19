@@ -1,0 +1,46 @@
+name: アプリの依頼
+description: 作りたいアプリや機能を書きます。この Issue を Claude に渡すと実装して PR を作ります。
+title: "[依頼] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 何をするアプリ・機能か
+      description: 一言で。うまく書けなくても大丈夫です。
+      placeholder: 例）子どもの「余暇の過ごし方」を写真付きのメニューから選べるアプリ
+    validations:
+      required: true
+  - type: textarea
+    id: users
+    attributes:
+      label: 誰が、どんな場面で使うか
+      placeholder: 例）放課後に、子どもがスマホを見て自分で選ぶ
+  - type: textarea
+    id: features
+    attributes:
+      label: 必要な機能
+      description: 箇条書きで。最初は少なめがおすすめです。
+      placeholder: |
+        - メニューを6つ並べる
+        - タップすると大きく表示する
+        - 選んだ回数を記録する
+    validations:
+      required: true
+  - type: textarea
+    id: look
+    attributes:
+      label: 見た目・雰囲気
+      placeholder: 例）やわらかい色、大きな文字、ひらがな多め
+  - type: textarea
+    id: done
+    attributes:
+      label: 完成の条件
+      description: プレビューで何ができたら OK か。
+      placeholder: 例）スマホでメニューを選んで、回数がリロード後も残っている
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: やらないこと・注意点
+      placeholder: 例）ログインは不要。個人情報は保存しない

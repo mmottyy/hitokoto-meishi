@@ -1,0 +1,58 @@
+# テンプレート（または Deploy to Cloudflare ボタン）から新しいリポジトリを作ったとき、
+# 最初の push で Worker 名・表示名・README をリポジトリ名に合わせます。
+# 初期化が済んだあとは、毎回すぐに終わるだけで何もしません。
+name: テンプレートから初期化
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: init-from-template
+
+jobs:
+  init:
+    # テンプレート本体のリポジトリでは動かさない
+    if: github.event.repository.name != 'workers-app-factory'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 初期化が必要か確認
+        id: check
+        run: |
+          if [ "$(node -p "require('./package.json').name")" = "workers-app-factory" ]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            echo "初期化済みです。"
+          fi
+
+      - if: steps.check.outputs.needed == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - if: steps.check.outputs.needed == 'true'
+        run: npm ci
+
+      - if: steps.check.outputs.needed == 'true'
+        name: リポジトリ名で初期化
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: node scripts/init-app.mjs "$REPO_NAME"
+
+      - if: steps.check.outputs.needed == 'true'
+        name: コミットして push
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: テンプレートから初期化（${REPO_NAME}）"
+          git push

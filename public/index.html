@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Workers App Factory</title>
+    <meta name="description" content="Cloudflare Workers で動く静的アプリのひな形です。">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <main class="app">
+      <header>
+        <h1>Workers App Factory</h1>
+        <p class="lead">このページはテンプレートのサンプルです。作りたいアプリを Claude に伝えると、ここが置き換わります。</p>
+      </header>
+
+      <section class="card" aria-labelledby="counter-heading">
+        <h2 id="counter-heading">サンプル：タップカウンター</h2>
+        <p class="hint">数はこの端末のブラウザに保存されます。</p>
+        <output id="count" class="count" aria-live="polite">0</output>
+        <div class="buttons">
+          <button type="button" id="decrement" aria-label="1減らす">−</button>
+          <button type="button" id="increment" aria-label="1増やす">＋</button>
+        </div>
+        <button type="button" id="reset" class="text-button">リセット</button>
+      </section>
+    </main>
+  </body>
+</html>

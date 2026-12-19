@@ -1,0 +1,23 @@
+{
+  "name": "workers-app-factory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "スマホから、アイデアを公開アプリにする。Claude が実装・Codex がレビュー・Cloudflare Workers が自動デプロイする静的アプリのテンプレート",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "html-validate public && vitest run",
+    "check": "npm test && wrangler deploy --dry-run",
+    "deploy": "npm test && wrangler deploy",
+    "preview": "wrangler preview",
+    "init-app": "node scripts/init-app.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "html-validate": "^11.29.0",
+    "jsonc-parser": "^3.3.1",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  }
+}
