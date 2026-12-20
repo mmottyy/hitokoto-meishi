@@ -1,77 +1,64 @@
-// 名刺画像の QR（public/lib/qr-image.js）のテスト。
-// 生成した QR を名刺画像と同じ位置に描き、別の読み取り処理（jsQR）で復号して確かめます。
+// QR（public/lib/qr-image.js）のテスト。名刺ページの URL を QR にし、別の読み取り処理（jsQR）で復号して確かめます。
 import jsQR from "jsqr";
 import { describe, expect, it } from "vitest";
 import qrcode from "../public/vendor/qrcode-generator/qrcode.mjs";
+import { buildCardUrl } from "../public/lib/card.js";
 import {
   IMAGE,
-  MIN_QUIET_PX,
-  QR,
-  QUIET,
+  QR_AREA,
+  QUIET_MODULES,
   buildQrMatrix,
   fitFontSize,
+  fitWrappedText,
   imageFileName,
+  layoutQr,
+  qrPathData,
   renderQrPixels,
+  wrapText,
 } from "../public/lib/qr-image.js";
 
-const PROD = "https://hitokoto-meishi.rough-moon-2a09.workers.dev/";
+const ORIGIN = "https://hitokoto-meishi.rough-moon-2a09.workers.dev";
+const cards = {
+  日本語: { name: "船酔い", message: "NoteでAI個人開発日記書いています。お気軽にお声がけください。", username: "example_01" },
+  最長の絵文字: { name: "😀".repeat(14), message: "🍣".repeat(60), username: "a".repeat(15) },
+  ひとことなし: { name: "A", message: "", username: "a" },
+};
 
-/** qr.js と同じ配置で、1080×1620 の画像に白地と QR を描く（文字は省く） */
-function composeImage(url, { background = [255, 253, 248] } = {}) {
+/** 保存用画像と同じ配置で、白い画像に QR を描く（文字は省く） */
+function composeImage(url) {
+  const matrix = buildQrMatrix(qrcode, url);
+  const layout = layoutQr(matrix.size);
   const { width, height } = IMAGE;
-  const data = new Uint8ClampedArray(width * height * 4);
-  for (let i = 0; i < data.length; i += 4) data.set([...background, 255], i);
-  for (let y = QUIET.top; y < QUIET.top + QUIET.size; y += 1) {
-    for (let x = QUIET.left; x < QUIET.left + QUIET.size; x += 1) data.set([255, 255, 255, 255], (y * width + x) * 4);
-  }
-  const qr = renderQrPixels(buildQrMatrix(qrcode, url));
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  const qr = renderQrPixels(matrix, layout.cell);
   for (let y = 0; y < qr.height; y += 1) {
-    const row = qr.data.subarray(y * qr.width * 4, (y + 1) * qr.width * 4);
-    data.set(row, ((QR.top + y) * width + QR.left) * 4);
+    data.set(qr.data.subarray(y * qr.width * 4, (y + 1) * qr.width * 4), ((layout.qr.top + y) * width + layout.qr.left) * 4);
   }
-  return { width, height, data };
+  return { width, height, data, layout, matrix };
 }
 
-function isDarkPixel(img, x, y) {
-  const i = (y * img.width + x) * 4;
-  return img.data[i] < 128;
+/** 画面の QR（SVG の path）をピクセルにして読み取る */
+function decodePath({ side, d }, cell = 6) {
+  const modules = Array.from({ length: side }, () => Array(side).fill(false));
+  const runs = [...d.matchAll(/M(\d+) (\d+)h(\d+)v1H\d+z/g)];
+  expect(runs.map((m) => m[0]).join("")).toBe(d);
+  for (const [, x, y, n] of runs) for (let i = 0; i < Number(n); i += 1) modules[Number(y)][Number(x) + i] = true;
+  const px = side * cell;
+  const data = new Uint8ClampedArray(px * px * 4).fill(255);
+  for (let y = 0; y < px; y += 1) {
+    for (let x = 0; x < px; x += 1) {
+      if (modules[Math.floor(y / cell)][Math.floor(x / cell)]) data.set([0, 0, 0, 255], (y * px + x) * 4);
+    }
+  }
+  return { modules, result: jsQR(data, px, px) };
 }
-
-describe("QR の寸法", () => {
-  it("1080×1620 の画像に、37セル×16px = 592px の QR を置く", () => {
-    expect(IMAGE).toEqual({ width: 1080, height: 1620 });
-    expect(QR.modules * QR.cell).toBe(QR.size);
-    expect(QR.size).toBe(592);
-    expect([QR.left, QR.top]).toEqual([244, 582]);
-  });
-
-  it("白地 804px 四方は左右中央で、QR の外側に各辺 64px（4セル）以上の白がある", () => {
-    expect(QUIET.left + QUIET.size + QUIET.left).toBe(IMAGE.width);
-    const margins = [
-      QR.left - QUIET.left,
-      QUIET.left + QUIET.size - (QR.left + QR.size),
-      QR.top - QUIET.top,
-      QUIET.top + QUIET.size - (QR.top + QR.size),
-    ];
-    for (const m of margins) expect(m).toBeGreaterThanOrEqual(MIN_QUIET_PX);
-    expect(MIN_QUIET_PX).toBe(4 * QR.cell);
-  });
-});
 
 describe("buildQrMatrix", () => {
-  it("本番 URL はバージョン5（37セル）・誤り訂正 M で作れる", () => {
-    expect(buildQrMatrix(qrcode, PROD).size).toBe(37);
-  });
-
-  it("84バイトの URL まで入る", () => {
-    const url = `https://${"a".repeat(84 - 13)}.com/`;
-    expect(url).toHaveLength(84);
-    expect(buildQrMatrix(qrcode, url).size).toBe(37);
-  });
-
-  it("85バイト以上は入らない（勝手に大きな QR にしない）", () => {
-    const url = `https://${"a".repeat(85 - 13)}.com/`;
-    expect(() => buildQrMatrix(qrcode, url)).toThrow();
+  it("誤り訂正 M で、URL の長さに合わせてバージョンを選ぶ", () => {
+    const short = buildQrMatrix(qrcode, `${ORIGIN}/`);
+    const long = buildQrMatrix(qrcode, buildCardUrl(ORIGIN, cards.最長の絵文字));
+    expect(short.size).toBeLessThan(long.size);
+    expect((long.size - 17) % 4).toBe(0);
   });
 
   it("ASCII 以外は入れない", () => {
@@ -79,56 +66,82 @@ describe("buildQrMatrix", () => {
   });
 });
 
-describe("名刺画像の QR を別の読み取り処理で復号する", () => {
-  it.each([PROD, "https://meishi.example.com/"])("%s と完全一致する", (url) => {
+describe.each(Object.entries(cards))("%s の名刺", (_label, card) => {
+  const url = buildCardUrl(ORIGIN, card);
+
+  it("保存用画像の QR を読み取ると、名刺ページの URL と完全一致する", () => {
     const img = composeImage(url);
     const result = jsQR(img.data, img.width, img.height);
-    expect(result).not.toBeNull();
-    expect(result.data).toBe(url);
-    expect(result.version).toBe(5);
+    expect(result?.data).toBe(url);
   });
 
-  it("黒セルは QR の 592px 四方の中だけにあり、白地の残りは無地の白", () => {
-    const img = composeImage(PROD);
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -1;
-    let maxY = -1;
-    for (let y = QUIET.top; y < QUIET.top + QUIET.size; y += 1) {
-      for (let x = QUIET.left; x < QUIET.left + QUIET.size; x += 1) {
-        const i = (y * img.width + x) * 4;
-        const [r, g, b] = img.data.subarray(i, i + 3);
-        if (isDarkPixel(img, x, y)) {
-          minX = Math.min(minX, x);
-          minY = Math.min(minY, y);
-          maxX = Math.max(maxX, x);
-          maxY = Math.max(maxY, y);
-        } else {
-          expect(r === 255 && g === 255 && b === 255).toBe(true);
-        }
+  it("画面の QR（SVG）を読み取ると、名刺ページの URL と完全一致する", () => {
+    const path = qrPathData(buildQrMatrix(qrcode, url));
+    expect(decodePath(path).result?.data).toBe(url);
+  });
+
+  it("QR の外側に 4セル以上の白い余白がある", () => {
+    const { layout, data, width } = composeImage(url);
+    expect(layout.qr.left - layout.quiet.left).toBe(QUIET_MODULES * layout.cell);
+    expect(layout.qr.top - layout.quiet.top).toBe(QUIET_MODULES * layout.cell);
+    expect(layout.cell).toBeGreaterThanOrEqual(4);
+    // 白地の中で QR 本体の外側に黒はない
+    for (let y = layout.quiet.top; y < layout.quiet.top + layout.quiet.size; y += 1) {
+      for (let x = layout.quiet.left; x < layout.quiet.left + layout.quiet.size; x += 1) {
+        const inside = x >= layout.qr.left && x < layout.qr.left + layout.qr.size && y >= layout.qr.top && y < layout.qr.top + layout.qr.size;
+        if (!inside) expect(data[(y * width + x) * 4]).toBe(255);
       }
     }
-    // 位置検出パターンが四隅にあるので、黒セルの範囲は QR 全体と一致する
-    expect([minX, minY]).toEqual([QR.left, QR.top]);
-    expect([maxX + 1, maxY + 1]).toEqual([QR.left + QR.size, QR.top + QR.size]);
   });
 });
 
-describe("fitFontSize", () => {
-  const measure = (text, size) => [...text].length * size; // 1文字 = size px の等幅とみなす
-
-  it("収まる最大のサイズを選ぶ", () => {
-    expect(fitFontSize(measure, "あ".repeat(10), 960, 104, 48)).toBe(96);
-    expect(fitFontSize(measure, "あ", 960, 104, 48)).toBe(104);
+describe("layoutQr", () => {
+  it.each([21, 37, 77, 89, 97])("%i セルでも画像の中に収まり、左右中央", (modules) => {
+    const l = layoutQr(modules);
+    expect(l.quiet.size).toBeLessThanOrEqual(QR_AREA.maxSize);
+    expect(l.quiet.left).toBeGreaterThanOrEqual(0);
+    expect(Math.abs(l.quiet.left * 2 + l.quiet.size - IMAGE.width)).toBeLessThanOrEqual(1);
+    expect(l.quiet.top + l.quiet.size).toBe(QR_AREA.bottom);
+    expect(l.qr.size).toBe(modules * l.cell);
   });
+});
 
-  it("最小でも収まらないときは最小サイズ（描くときに横へ縮める）", () => {
+describe("qrPathData", () => {
+  it("四辺に 4セルの余白を足した座標で、余白に黒はない", () => {
+    const matrix = buildQrMatrix(qrcode, `${ORIGIN}/`);
+    const path = qrPathData(matrix);
+    expect(path.side).toBe(matrix.size + 8);
+    const { modules } = decodePath(path);
+    for (let i = 0; i < path.side; i += 1) {
+      for (const j of [0, 1, 2, 3, path.side - 4, path.side - 3, path.side - 2, path.side - 1]) {
+        expect(modules[i][j]).toBe(false);
+        expect(modules[j][i]).toBe(false);
+      }
+    }
+  });
+});
+
+describe("文字の配置", () => {
+  const measure = (text, size) => [...text].length * size;
+
+  it("fitFontSize は収まる最大のサイズを選ぶ", () => {
+    expect(fitFontSize(measure, "あ".repeat(10), 960, 104, 48)).toBe(96);
     expect(fitFontSize(measure, "あ".repeat(40), 960, 104, 48)).toBe(48);
   });
-});
 
-describe("imageFileName", () => {
-  it("card-<ユーザー名>.png", () => {
-    expect(imageFileName("motty")).toBe("card-motty.png");
+  it("wrapText は文字を落とさず、句読点を行頭に置かない", () => {
+    const m = (t) => [...t].length * 10;
+    expect(wrapText(m, "あいう。えお", 30)).toEqual(["あいう。", "えお"]);
+    expect(wrapText(m, "🍣".repeat(5), 20)).toEqual(["🍣🍣", "🍣🍣", "🍣"]);
+  });
+
+  it("fitWrappedText は60文字のひとことを行数に収める", () => {
+    const result = fitWrappedText(measure, "あ".repeat(60), 920, 3, 48, 28);
+    expect(result.lines.length).toBeLessThanOrEqual(3);
+    expect(result.lines.join("")).toBe("あ".repeat(60));
+  });
+
+  it("imageFileName", () => {
+    expect(imageFileName("example")).toBe("card-example.png");
   });
 });

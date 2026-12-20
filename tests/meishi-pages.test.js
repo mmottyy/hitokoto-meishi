@@ -1,130 +1,94 @@
-// 名刺ページ（/）と名刺画像作成ページ（/qr.html）の点検
-import { readFileSync } from "node:fs";
+// 名刺ページ（public/index.html）と公開設定の点検
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseHTML } from "linkedom";
 import { describe, expect, it } from "vitest";
-import { readCard, validateCard } from "../public/lib/card.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(root, path), "utf8");
 const indexHtml = read("public/index.html");
-const qrHtml = read("public/qr.html");
-const parse = (html) => parseHTML(html).document;
+const appJs = read("public/app.js");
+const doc = parseHTML(indexHtml).document;
 
 describe("名刺ページ（public/index.html）", () => {
-  const doc = parse(indexHtml);
-
-  it("名刺の内容と本番 URL が正しく、ボタンのリンクが @ユーザー名と完全一致する", () => {
-    const result = validateCard(readCard(doc));
-    expect(result.errors ?? []).toEqual([]);
-    expect(result.card.profileUrl).toBe(`https://x.com/${result.card.username}`);
-    expect(doc.querySelector('[data-meishi="handle"]').textContent.trim()).toBe(`@${result.card.username}`);
+  it("リポジトリに個人の名刺情報や事前に作った QR を含まない", () => {
+    expect(indexHtml).not.toMatch(/見本|motty|船酔い|data-meishi-sample|rel="canonical"/);
+    expect(indexHtml).not.toMatch(/<svg/i);
+    expect(existsSync(join(root, "public/qr.html"))).toBe(false);
+    expect(existsSync(join(root, "scripts/build-qr-svg.mjs"))).toBe(false);
   });
 
-  it("本番 URL は設定どおり", () => {
-    expect(readCard(doc).productionUrl).toBe("https://hitokoto-meishi.rough-moon-2a09.workers.dev/");
-  });
-
-  it("表示名・@ユーザー名・ひとこと・ボタン・補足の順に並ぶ", () => {
-    const order = [
-      '[data-meishi="name"]',
-      '[data-meishi="handle"]',
-      '[data-meishi="message"]',
-      'a[data-meishi="link"]',
-      ".note",
-    ].map((sel) => indexHtml.indexOf(doc.querySelector(sel).outerHTML));
-    expect(order.every((pos) => pos >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(doc.querySelector('a[data-meishi="link"]').textContent.trim()).toBe("Xでつながる");
-    expect(doc.querySelector(".note").textContent.trim()).toBe("Xのプロフィールが開きます");
-  });
-
-  it("15,000 バイト以内", () => {
-    expect(Buffer.byteLength(indexHtml, "utf8")).toBeLessThanOrEqual(15000);
-  });
-
-  it("JavaScript を使わない", () => {
-    expect(doc.querySelectorAll("script").length).toBe(0);
-    expect(indexHtml).not.toMatch(/<script/i);
-  });
-
-  it("リンクは X のプロフィールへの1件だけで、同じタブで開く", () => {
-    const links = doc.querySelectorAll("a");
-    expect(links.length).toBe(1);
-    expect(links[0].getAttribute("href")).toMatch(/^https:\/\/x\.com\/[A-Za-z0-9_]{1,15}$/);
-    expect(links[0].hasAttribute("target")).toBe(false);
-  });
-
-  it("追加の通信をしない（外部・同一オリジンの画像・CSS・フォント・favicon を読み込まない）", () => {
-    expect(doc.querySelectorAll("img, iframe, object, embed, video, audio, source, picture").length).toBe(0);
-    for (const link of doc.querySelectorAll("link")) {
-      const rel = link.getAttribute("rel");
-      if (rel === "canonical") continue; // 読み込みは発生しない
-      expect(rel).toBe("icon");
-      expect(link.getAttribute("href")).toBe("data:,"); // favicon.ico の自動取得を止める
+  it("受け取った名刺・読み込めない名刺・見せる画面・初回設定の4つの画面がある", () => {
+    for (const id of ["view-received", "view-invalid", "view-owner", "view-setup"]) {
+      expect(doc.getElementById(id)?.hasAttribute("hidden"), id).toBe(true);
     }
-    expect(doc.querySelectorAll("[src]").length).toBe(0);
-    expect(indexHtml).not.toMatch(/url\(|@import/i);
-    expect(doc.querySelectorAll("meta[http-equiv=refresh]").length).toBe(0); // 自動転送しない
   });
 
-  it("主ボタンの高さは 56px 以上（CSS）", () => {
-    const rule = indexHtml.match(/\.connect\s*\{([^}]*)\}/)?.[1] ?? "";
-    const minHeight = Number(rule.match(/min-height:\s*(\d+)px/)?.[1]);
-    expect(minHeight).toBeGreaterThanOrEqual(56);
+  it("受け取った名刺に「Xでつながる」「連絡先に保存」「自分の名刺です」と注意書きがある", () => {
+    expect(doc.getElementById("received-x").textContent.trim()).toBe("Xでつながる");
+    expect(doc.getElementById("received-x").getAttribute("href")).toBe("https://x.com/");
+    expect(doc.getElementById("received-x").hasAttribute("target")).toBe(false);
+    expect(doc.getElementById("received-vcard").textContent.trim()).toBe("連絡先に保存");
+    expect(doc.getElementById("received-claim").textContent).toContain("これは自分の名刺です");
+    expect(doc.querySelector(".disclaimer").textContent).toContain("この名刺の内容は作成者が入力したものです");
   });
 
-  it("連絡先らしき情報を載せていない", () => {
-    const text = doc.body.textContent;
-    expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/); // メールアドレス
-    expect(text).not.toMatch(/0\d{1,4}-?\d{1,4}-?\d{3,4}/); // 電話番号
+  it("読み込めない名刺のメッセージ", () => {
+    expect(doc.getElementById("invalid-heading").textContent).toBe("この名刺は読み込めませんでした");
+  });
+
+  it("見せる画面に「編集」「QR 画像を保存」とホーム画面追加の案内がある", () => {
+    expect(doc.getElementById("owner-edit").textContent).toBe("編集");
+    expect(doc.getElementById("owner-save-image").textContent).toBe("QR 画像を保存");
+    expect(doc.getElementById("owner-a2hs").textContent).toContain("ホーム画面に追加すると、保存した名刺が消えにくくなります");
+  });
+
+  it("初回設定に表示名・ひとこと・X のユーザー名の入力がある", () => {
+    for (const id of ["input-name", "input-message", "input-username"]) {
+      expect(doc.querySelector(`label[for="${id}"]`), id).not.toBeNull();
+    }
+  });
+
+  it("スクリプトは同一オリジンの外部ファイルだけ", () => {
+    for (const script of doc.querySelectorAll("script")) expect(script.getAttribute("src")).toMatch(/^\/[^/]/);
+  });
+
+  it("favicon を自動で取りに行かない", () => {
+    expect(doc.querySelector('link[rel="icon"]').getAttribute("href")).toBe("data:,");
+  });
+
+  it("qrcode-generator の版と MIT の許諾表示がある", () => {
+    expect(indexHtml).toMatch(/qrcode-generator 2\.0\.4/);
+    expect(read("public/vendor/qrcode-generator/LICENSE.txt")).toMatch(/Permission is hereby granted/);
+    expect(read("public/vendor/qrcode-generator/qrcode.mjs")).toBe(read("node_modules/qrcode-generator/dist/qrcode.mjs"));
+  });
+});
+
+describe("app.js の安全対策", () => {
+  it("innerHTML などで HTML を組み立てない", () => {
+    expect(appJs).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
+  });
+
+  it("外部への通信をしない（fetch / XHR / sendBeacon を使わない）", () => {
+    expect(appJs).not.toMatch(/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/);
+  });
+
+  it("X へのリンクは xProfileUrl で作る", () => {
+    expect(appJs).toMatch(/\.href = xProfileUrl\(/);
+    expect(appJs).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
   });
 });
 
 describe.each([
   ["public/index.html", indexHtml],
-  ["public/qr.html", qrHtml],
   ["public/404.html", read("public/404.html")],
 ])("%s のメタ要素", (_name, html) => {
-  const doc = parse(html);
+  const d = parseHTML(html).document;
 
   it("noindex,nofollow,noarchive と no-referrer がある", () => {
-    expect(doc.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex,nofollow,noarchive");
-    expect(doc.querySelector('meta[name="referrer"]')?.getAttribute("content")).toBe("no-referrer");
-  });
-});
-
-describe("名刺画像作成ページ（public/qr.html）", () => {
-  const doc = parse(qrHtml);
-
-  it("スクリプトは同一オリジンの外部ファイルだけ", () => {
-    for (const script of doc.querySelectorAll("script")) {
-      expect(script.getAttribute("src")).toMatch(/^\/[^/]/);
-    }
-  });
-
-  it("名刺の内容を直接書いていない（名刺ページから読み取る）", () => {
-    const card = readCard(parse(indexHtml));
-    expect(qrHtml).not.toContain(card.name.trim());
-    expect(qrHtml).not.toContain(card.handle.trim());
-    expect(qrHtml).not.toContain(card.productionUrl);
-  });
-
-  it("qrcode-generator の版と MIT の許諾表示がある", () => {
-    expect(qrHtml).toMatch(/qrcode-generator 2\.0\.4/);
-    const license = read("public/vendor/qrcode-generator/LICENSE.txt");
-    expect(license).toMatch(/Copyright \(c\) 2009 Kazuhiko Arase/);
-    expect(license).toMatch(/Permission is hereby granted/);
-    expect(read("public/vendor/qrcode-generator/qrcode.mjs")).toMatch(/Licensed under the MIT license/);
-  });
-
-  it("同梱の qrcode-generator は package.json の版と同じ", () => {
-    const pkg = JSON.parse(read("node_modules/qrcode-generator/package.json"));
-    expect(pkg.version).toBe("2.0.4");
-    expect(read("public/vendor/qrcode-generator/qrcode.mjs")).toBe(
-      read("node_modules/qrcode-generator/dist/qrcode.mjs"),
-    );
+    expect(d.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex,nofollow,noarchive");
+    expect(d.querySelector('meta[name="referrer"]')?.getAttribute("content")).toBe("no-referrer");
   });
 });
 

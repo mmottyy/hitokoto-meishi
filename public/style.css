@@ -64,27 +64,220 @@ a {
   color: var(--accent);
 }
 
+.view {
+  margin-top: 0.5rem;
+}
+
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 1.25rem;
+  padding: 1rem 1.25rem;
   margin-top: 1.5rem;
 }
 
-.panel h2 {
-  margin-bottom: 0.75rem;
+.center {
+  text-align: center;
 }
 
-.card-image {
-  display: block;
+/* 受け取った人の名刺 */
+.card {
+  margin: 1rem auto 0;
+  max-width: 24rem;
+  padding: 2rem 1.5rem;
+  background: #fff;
+  color: #1f2933;
+  border: 1px solid #d8d2c4;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.08);
+  overflow-wrap: anywhere;
+}
+
+.card-name {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.3;
+}
+
+.card-handle {
+  margin: 0.25rem 0 0;
+  color: #52606d;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.card-message {
+  margin: 1.25rem 0 0;
+  line-height: 1.75;
+}
+
+.actions {
+  max-width: 24rem;
+  margin: 1.25rem auto 0;
+  text-align: center;
+}
+
+.button,
+.buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0 1.25rem;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.button-primary {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  background: #0f1419;
+  border-color: #0f1419;
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.button.secondary,
+.buttons button.secondary {
+  background: transparent;
+  color: var(--accent);
+}
+
+.button:disabled,
+.buttons button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button-quiet {
+  margin-top: 1rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.button-link {
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.disclaimer {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.owner-restore {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+/* 持ち主の「見せる画面」 */
+.show {
+  margin-top: 1rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.show-qr {
   width: 100%;
   max-width: 24rem;
-  height: auto;
   margin: 0 auto;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.show-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.show-name {
+  margin: 1rem 0 0;
+  font-size: 1.8rem;
+}
+
+.show-handle {
+  margin: 0;
+  color: var(--muted);
+}
+
+.url {
+  word-break: break-all;
+  font-size: 0.8rem;
+}
+
+details summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+}
+
+/* 入力フォーム */
+.form .field + .field {
+  margin-top: 1.25rem;
+}
+
+.form label {
+  display: block;
+  font-weight: 700;
+}
+
+.form input {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.25rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  -webkit-touch-callout: default;
+  border-radius: 10px;
+}
+
+.form input[aria-invalid="true"] {
+  border-color: #ef4444;
+}
+
+.with-prefix {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.with-prefix span {
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+
+.field-error {
+  margin: 0.25rem 0 0;
+  color: #b42318;
+  font-size: 0.9rem;
 }
 
 .buttons {
@@ -92,43 +285,19 @@ a {
   flex-wrap: wrap;
   gap: 0.75rem;
   justify-content: center;
-  margin-top: 1rem;
-}
-
-button {
-  font: inherit;
-  cursor: pointer;
-}
-
-.buttons button {
-  min-height: 3.25rem;
-  padding: 0 1.25rem;
-  font-weight: 700;
-  border: 2px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--accent-text);
-}
-
-.buttons button.secondary {
-  background: transparent;
-  color: var(--accent);
-}
-
-.buttons button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.buttons button:active:not(:disabled) {
-  transform: scale(0.97);
+  margin-top: 1.25rem;
 }
 
 .banner {
   margin: 1rem 0 0;
   padding: 0.75rem 1rem;
   border-radius: var(--radius);
-  font-weight: 700;
+}
+
+.banner-info {
+  background: #e0f2fe;
+  color: #0c4a6e;
+  border: 1px solid #7dd3fc;
 }
 
 .banner-warn {
@@ -143,19 +312,14 @@ button {
   border: 1px solid #ef4444;
 }
 
-.howto {
-  margin: 0;
-  padding-left: 1.25rem;
-}
-
-.howto li + li {
-  margin-top: 0.5rem;
-}
-
 .credits {
-  margin-top: 2rem;
+  margin-top: 2.5rem;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 :focus-visible {
