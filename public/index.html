@@ -25,7 +25,7 @@
           <p id="received-message" class="card-message"></p>
         </article>
         <div class="actions">
-          <a id="received-x" class="button button-primary" href="https://x.com/">Xでつながる</a>
+          <a id="received-x" class="button button-primary" href="https://x.com/" target="_blank" rel="noopener noreferrer">Xでつながる</a>
           <p class="hint">Xのプロフィールが開きます</p>
           <button type="button" id="received-vcard" class="button-quiet">連絡先に保存</button>
         </div>
@@ -99,6 +99,15 @@
           <p id="setup-status" class="field-error" role="alert" hidden></p>
         </form>
       </section>
+
+      <!-- 受け取った名刺・見せる画面・初回設定の一番下に出す、ツールの案内 -->
+      <p id="tool-links" class="tool-links" hidden>
+        <span>ひとこと名刺で作成</span>
+        <span aria-hidden="true">・</span>
+        <a id="tool-create" href="/">自分の名刺も作る</a>
+        <span aria-hidden="true">・</span>
+        <a href="https://github.com/mmottyy/hitokoto-meishi" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </p>
 
       <footer class="credits">
         <p>QRコードの作成に <a href="/vendor/qrcode-generator/LICENSE.txt">qrcode-generator 2.0.4</a>（Copyright (c) 2009 Kazuhiko Arase、MIT License）を使っています。QRコードは株式会社デンソーウェーブの登録商標です。</p>

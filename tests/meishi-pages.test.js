@@ -13,7 +13,9 @@ const doc = parseHTML(indexHtml).document;
 
 describe("名刺ページ（public/index.html）", () => {
   it("リポジトリに個人の名刺情報や事前に作った QR を含まない", () => {
-    expect(indexHtml).not.toMatch(/見本|motty|船酔い|data-meishi-sample|rel="canonical"/);
+    // リポジトリの URL（github.com/mmottyy/...）以外に、仮の名刺の値が残っていない
+    const withoutRepoUrl = indexHtml.replaceAll("https://github.com/mmottyy/hitokoto-meishi", "");
+    expect(withoutRepoUrl).not.toMatch(/見本|motty|船酔い|data-meishi-sample|rel="canonical"/);
     expect(indexHtml).not.toMatch(/<svg/i);
     expect(existsSync(join(root, "public/qr.html"))).toBe(false);
     expect(existsSync(join(root, "scripts/build-qr-svg.mjs"))).toBe(false);
@@ -28,10 +30,34 @@ describe("名刺ページ（public/index.html）", () => {
   it("受け取った名刺に「Xでつながる」「連絡先に保存」「自分の名刺です」と注意書きがある", () => {
     expect(doc.getElementById("received-x").textContent.trim()).toBe("Xでつながる");
     expect(doc.getElementById("received-x").getAttribute("href")).toBe("https://x.com/");
-    expect(doc.getElementById("received-x").hasAttribute("target")).toBe(false);
+    // 新しいタブで開き、元のタブに名刺を残す。開いた先に window.opener と参照元を渡さない
+    expect(doc.getElementById("received-x").getAttribute("target")).toBe("_blank");
+    expect(doc.getElementById("received-x").getAttribute("rel")).toBe("noopener noreferrer");
     expect(doc.getElementById("received-vcard").textContent.trim()).toBe("連絡先に保存");
     expect(doc.getElementById("received-claim").textContent).toContain("これは自分の名刺です");
     expect(doc.querySelector(".disclaimer").textContent).toContain("この名刺の内容は作成者が入力したものです");
+  });
+
+  it("ツールの案内（ひとこと名刺で作成・自分の名刺も作る・GitHub）がある", () => {
+    const links = doc.getElementById("tool-links");
+    expect(links.textContent.replace(/\s+/g, " ").trim()).toBe("ひとこと名刺で作成 ・ 自分の名刺も作る ・ GitHub");
+    const create = doc.getElementById("tool-create");
+    expect(create.getAttribute("href")).toBe("/"); // # なしのトップ。同じタブで開く
+    expect(create.hasAttribute("target")).toBe(false);
+    const github = [...links.querySelectorAll("a")].find((a) => a.textContent === "GitHub");
+    expect(github.getAttribute("href")).toBe("https://github.com/mmottyy/hitokoto-meishi");
+    expect(github.getAttribute("target")).toBe("_blank");
+    expect(github.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("ツールの案内は受け取った名刺・見せる画面・初回設定でだけ出す", () => {
+    expect(appJs).toMatch(/VIEWS_WITH_TOOL_LINKS = new Set\(\["view-received", "view-owner", "view-setup"\]\)/);
+  });
+
+  it("新しいタブで開くリンクには、すべて rel=\"noopener noreferrer\" を付ける", () => {
+    for (const a of doc.querySelectorAll('a[target="_blank"]')) {
+      expect(a.getAttribute("rel"), a.outerHTML).toBe("noopener noreferrer");
+    }
   });
 
   it("読み込めない名刺のメッセージ", () => {

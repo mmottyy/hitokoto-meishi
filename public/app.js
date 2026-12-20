@@ -44,8 +44,12 @@ function loadQrcode() {
   return qrcodePromise;
 }
 
+/** ツールの案内（ひとこと名刺で作成・自分の名刺も作る・GitHub）を出す画面 */
+const VIEWS_WITH_TOOL_LINKS = new Set(["view-received", "view-owner", "view-setup"]);
+
 function showView(id) {
   for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== id;
+  $("tool-links").hidden = !VIEWS_WITH_TOOL_LINKS.has(id);
   window.scrollTo(0, 0);
 }
 
