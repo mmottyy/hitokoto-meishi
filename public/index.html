@@ -5,104 +5,113 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow,noarchive">
     <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#e9e6df">
     <title>ひとこと名刺</title>
-    <!-- 本番 URL（QR に入る URL）。名刺の内容と本番 URL は、このファイルだけを書き換えます。/qr.html はここを読み取ります。 -->
-    <link rel="canonical" href="https://hitokoto-meishi.rough-moon-2a09.workers.dev/">
     <link rel="icon" href="data:,">
-    <style>
-      :root {
-        color-scheme: light;
-        font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
-        line-height: 1.6;
-        color: #1f2933;
-        background: #e9e6df;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        min-height: 100dvh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px 12px;
-      }
-      .card {
-        width: 100%;
-        max-width: 26rem;
-        padding: 28px 16px 20px;
-        background: #fffdf8;
-        border: 1px solid #d8d2c4;
-        border-radius: 0.75rem;
-        box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.08);
-        text-align: center;
-        overflow-wrap: anywhere;
-      }
-      .name {
-        margin: 0;
-        font-size: 2rem;
-        line-height: 1.3;
-      }
-      .handle {
-        margin: 0.25rem 0 0;
-        color: #52606d;
-        font-size: 1.05rem;
-        user-select: text;
-        -webkit-user-select: text;
-      }
-      .message {
-        margin: 1.25rem 0 1.5rem;
-        padding: 0.75rem 0;
-        border-block: 1px dashed #d8d2c4;
-        font-size: 1.15rem;
-      }
-      .connect {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 56px;
-        padding: 8px 12px;
-        border-radius: 0.6rem;
-        background: #0f1419;
-        color: #fff;
-        font-size: 1.1rem;
-        font-weight: 700;
-        text-decoration: none;
-      }
-      .connect:hover {
-        background: #2b3238;
-      }
-      .connect:focus-visible {
-        outline: 3px solid #1d9bf0;
-        outline-offset: 3px;
-      }
-      .note {
-        margin: 0.5rem 0 0;
-        color: #52606d;
-        font-size: 0.9rem;
-      }
-      .sample {
-        display: inline-block;
-        margin: 1rem 0 0;
-        padding: 0.1rem 0.6rem;
-        border: 1px solid #b42318;
-        border-radius: 999px;
-        color: #b42318;
-        font-size: 0.8rem;
-      }
-    </style>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <main class="card">
-      <h1 class="name" data-meishi="name">なまえ</h1>
-      <p class="handle" data-meishi="handle">@motty</p>
-      <p class="message" data-meishi="message">ここにひとことが入ります</p>
-      <a class="connect" data-meishi="link" href="https://x.com/motty">Xでつながる</a>
-      <p class="note">Xのプロフィールが開きます</p>
-      <!-- 仮の内容のあいだだけ置く印。本物の値に差し替えるときは、この行を消します（QR 画像の「見本」表示も消えます）。 -->
-      <p class="sample" data-meishi-sample>見本（仮の内容です）</p>
+    <main class="app">
+      <noscript>
+        <p class="banner banner-error">ひとこと名刺を表示するには JavaScript を有効にしてください。</p>
+      </noscript>
+
+      <!-- 受け取った人の画面：URL の # に名刺の中身があるとき -->
+      <section id="view-received" class="view" aria-label="受け取った名刺" hidden>
+        <article class="card">
+          <h1 id="received-name" class="card-name">名刺</h1>
+          <p id="received-handle" class="card-handle"></p>
+          <p id="received-message" class="card-message"></p>
+        </article>
+        <div class="actions">
+          <a id="received-x" class="button button-primary" href="https://x.com/" target="_blank" rel="noopener noreferrer">Xでつながる</a>
+          <p class="hint">Xのプロフィールが開きます</p>
+          <button type="button" id="received-vcard" class="button-quiet">連絡先に保存</button>
+        </div>
+        <p class="disclaimer">この名刺の内容は作成者が入力したものです。</p>
+        <p class="owner-restore">
+          <button type="button" id="received-claim" class="button-link">これは自分の名刺です（この端末に保存する）</button>
+        </p>
+      </section>
+
+      <!-- URL の名刺を読み込めなかったとき -->
+      <section id="view-invalid" class="view" aria-labelledby="invalid-heading" hidden>
+        <h1 id="invalid-heading">この名刺は読み込めませんでした</h1>
+        <p class="lead">QR コードや URL が途中で切れているか、内容が正しくない可能性があります。もう一度読み取ってみてください。</p>
+        <p><a href="/">自分の名刺を作る・表示する</a></p>
+      </section>
+
+      <!-- 持ち主の「見せる画面」：# がなく、端末に名刺が保存されているとき -->
+      <section id="view-owner" class="view" aria-label="自分の名刺を見せる画面" hidden>
+        <p id="owner-a2hs" class="banner banner-info" hidden>
+          ホーム画面に追加すると、保存した名刺が消えにくくなります（iPhone は共有ボタン、Android はブラウザのメニューから「ホーム画面に追加」）。
+          <button type="button" id="owner-a2hs-close" class="button-link">閉じる</button>
+        </p>
+        <p id="owner-temporary" class="banner banner-warn" hidden></p>
+        <div class="show">
+          <div id="owner-qr" class="show-qr" role="img" aria-label="自分の名刺を開く QR コード"></div>
+          <h1 id="owner-name" class="show-name">自分の名刺</h1>
+          <p id="owner-handle" class="show-handle"></p>
+          <p class="hint">カメラで読み取ると、あなたの名刺が開きます</p>
+        </div>
+        <div class="buttons">
+          <button type="button" id="owner-edit" class="button secondary">編集</button>
+          <button type="button" id="owner-save-image" class="button">QR 画像を保存</button>
+        </div>
+        <p id="owner-image-status" class="hint center" role="status"></p>
+        <details class="panel">
+          <summary>名刺の URL（保存が消えたときの復元用）</summary>
+          <p class="hint">この URL を開いて「これは自分の名刺です」を押すと、この端末に名刺を保存し直せます。QR 画像を保存しておけば、画像の QR からも復元できます。</p>
+          <p><a id="owner-link" class="url" href="/">受け取った人の画面を確認する</a></p>
+        </details>
+      </section>
+
+      <!-- 初回の設定・編集 -->
+      <section id="view-setup" class="view" aria-labelledby="setup-heading" hidden>
+        <h1 id="setup-heading">ひとこと名刺を作る</h1>
+        <p class="lead">入力した内容はこの端末にだけ保存され、サーバーには送られません。QR コードの URL に名刺の中身が入るので、読み取った人はその URL から名刺を見られます。</p>
+        <form id="setup-form" class="panel form" novalidate>
+          <div class="field">
+            <label for="input-name">表示名（1〜14文字）</label>
+            <input id="input-name" name="name" type="text" autocomplete="nickname" required aria-describedby="error-name">
+            <p id="error-name" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="input-message">ひとこと（60文字まで・空でも可）</label>
+            <input id="input-message" name="message" type="text" autocomplete="off" aria-describedby="hint-message error-message">
+            <p id="hint-message" class="hint">話しかけるきっかけになる話題など。<span id="count-message">0</span>/60</p>
+            <p id="error-message" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="input-username">X のユーザー名</label>
+            <div class="with-prefix">
+              <span aria-hidden="true">@</span>
+              <input id="input-username" name="username" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" required aria-describedby="error-username">
+            </div>
+            <p id="error-username" class="field-error" hidden></p>
+          </div>
+          <p class="hint">名刺の内容は QR を読み取った人に見えます。住所・電話番号・メールアドレスなどは書かないでください。</p>
+          <div class="buttons">
+            <button type="button" id="setup-cancel" class="button secondary" hidden>やめる</button>
+            <button type="submit" class="button">保存する</button>
+          </div>
+          <p id="setup-status" class="field-error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <!-- 受け取った名刺・見せる画面・初回設定の一番下に出す、ツールの案内 -->
+      <p id="tool-links" class="tool-links" hidden>
+        <span>ひとこと名刺で作成</span>
+        <span aria-hidden="true">・</span>
+        <a id="tool-create" href="/">自分の名刺も作る</a>
+        <span aria-hidden="true">・</span>
+        <a href="https://github.com/mmottyy/hitokoto-meishi" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </p>
+
+      <footer class="credits">
+        <p>QRコードの作成に <a href="/vendor/qrcode-generator/LICENSE.txt">qrcode-generator 2.0.4</a>（Copyright (c) 2009 Kazuhiko Arase、MIT License）を使っています。QRコードは株式会社デンソーウェーブの登録商標です。</p>
+      </footer>
     </main>
   </body>
 </html>
