@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "ひとこと名刺",
+  "short_name": "ひとこと名刺",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#e9e6df",
+  "background_color": "#e9e6df",
+  "icons": [
+    { "src": "/meishi-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/meishi-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/meishi-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

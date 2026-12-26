@@ -80,8 +80,19 @@ describe("名刺ページ（public/index.html）", () => {
     for (const script of doc.querySelectorAll("script")) expect(script.getAttribute("src")).toMatch(/^\/[^/]/);
   });
 
-  it("favicon を自動で取りに行かない", () => {
-    expect(doc.querySelector('link[rel="icon"]').getAttribute("href")).toBe("data:,");
+  it("アプリは名刺データを含まないトップから単独で起動する", () => {
+    const href = (rel) => doc.querySelector(`link[rel="${rel}"]`).getAttribute("href");
+    expect(href("icon")).toBe("/meishi.svg");
+    expect(href("apple-touch-icon")).toBe("/meishi-180.png");
+    expect(href("manifest")).toBe("/manifest.webmanifest");
+    const manifest = JSON.parse(read("public/manifest.webmanifest"));
+    expect(manifest).toMatchObject({ name: "ひとこと名刺", start_url: "/", display: "standalone" });
+    for (const size of [192, 512]) {
+      const icon = manifest.icons.find((item) => item.sizes === `${size}x${size}` && item.purpose === "any");
+      expect(icon.src).toBe(`/meishi-${size}.png`);
+      const png = readFileSync(join(root, "public", icon.src));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+    }
   });
 
   it("qrcode-generator の版と MIT の許諾表示がある", () => {
